@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Kartu M. Fandi Caniago</title>
+    <meta name="description" content="Kartu nama digital dan profil pribadi berbasis NFC yang responsif dengan fitur unduh kontak vCard (.vcf)." />
+    <meta property="og:title" content="Kartu Nama Digital NFC" />
+    <meta property="og:description" content="Kartu nama digital dan profil pribadi berbasis NFC yang responsif dengan fitur unduh kontak vCard (.vcf)." />
+    <meta property="og:type" content="profile" />
+    <meta name="twitter:card" content="summary" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+            },
+            colors: {
+              canvas: '#F5F6F8',
+              surface: '#FFFFFF',
+              ink: '#111827',
+              muted: '#4B5563',
+              subtle: '#6B7280',
+              accent: '#0B6E53',
+              'accent-hover': '#085741',
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      .pb-safe {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      }
+    </style>
+  </head>
+
+  <body class="min-h-screen bg-canvas text-ink font-sans antialiased selection:bg-emerald-900 selection:text-white">
+    <!-- Top Compact Bar -->
+    <header class="sticky top-0 z-30 h-14 bg-canvas/90 backdrop-blur-md border-b border-slate-200/80">
+      <div class="max-w-5xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <span class="font-display text-sm font-semibold tracking-tight text-ink whitespace-nowrap shrink-0">
+          Kartu Kontak _ M. Fandi Caniago
+        </span>
+
+        <button
+          id="share-profile-btn"
+          type="button"
+          class="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-2 text-xs font-medium text-ink bg-white border border-slate-200 rounded-lg hover:bg-slate-50 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label="Bagikan tautan profil"
+        >
+          <svg class="w-4 h-4 text-subtle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" y1="2" x2="12" y2="15" />
+          </svg>
+          <span id="share-btn-label">Bagikan</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:py-12">
+      <!-- Loading Skeleton -->
+      <div id="loading-state" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 animate-pulse" aria-busy="true">
+        <div class="lg:col-span-5 bg-surface rounded-2xl border border-slate-200/80 p-6 sm:p-8 flex flex-col items-center lg:items-start">
+          <div class="w-28 h-28 rounded-full bg-slate-200 mb-5"></div>
+          <div class="h-7 w-48 bg-slate-200 rounded mb-3"></div>
+          <div class="h-4 w-64 bg-slate-200 rounded mb-2"></div>
+          <div class="h-4 w-52 bg-slate-200 rounded mb-6"></div>
+          <div class="h-12 w-full bg-slate-200 rounded-xl"></div>
+        </div>
+        <div class="lg:col-span-7 space-y-6">
+          <div class="h-64 bg-surface rounded-2xl border border-slate-200/80"></div>
+          <div class="h-40 bg-surface rounded-2xl border border-slate-200/80"></div>
+        </div>
+      </div>
+
+      <!-- Error State -->
+      <section
+        id="error-state"
+        class="hidden max-w-lg mx-auto bg-surface rounded-2xl border border-slate-200 p-6 sm:p-8 text-center"
+        role="alert"
+      >
+        <div class="w-12 h-12 rounded-full bg-red-50 text-red-700 mx-auto mb-4 flex items-center justify-center">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </div>
+        <h1 class="font-display text-lg font-bold text-ink mb-2">Gagal Memuat Data Profil</h1>
+        <p id="error-message" class="text-sm text-muted mb-6">
+          File data.json tidak dapat dimuat. Pastikan file tersedia di direktori yang sama dengan index.html.
+        </p>
+        <button
+          id="retry-btn"
+          type="button"
+          class="min-h-[44px] px-5 py-2.5 rounded-xl bg-ink text-white text-sm font-medium hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Muat Ulang
+        </button>
+      </section>
+
+      <!-- Profile Content -->
+      <div id="profile-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+        <!-- Left Column: Identity Card & Primary Actions -->
+        <aside class="lg:col-span-5 lg:sticky lg:top-24 bg-surface rounded-2xl border border-slate-200/80 p-6 sm:p-8">
+          <div class="flex flex-col items-center text-center lg:items-start lg:text-left">
+            <!-- Circular Profile Photo with Resilient Monogram Fallback -->
+            <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-slate-100 ring-1 ring-slate-200 mb-5 shrink-0">
+              <img
+                id="profile-photo"
+                src=""
+                alt=""
+                referrerpolicy="no-referrer"
+                class="w-full h-full object-cover"
+              />
+              <div
+                id="profile-photo-fallback"
+                class="hidden w-full h-full bg-slate-900 text-white font-display text-2xl font-bold items-center justify-center select-none"
+                aria-hidden="true"
+              ></div>
+            </div>
+
+            <!-- Full Name & Unboxed Metadata -->
+            <h1
+              id="profile-name"
+              class="font-display text-2xl sm:text-[1.75rem] font-bold tracking-tight text-ink leading-tight [text-wrap:balance]"
+            ></h1>
+
+            <p id="profile-meta" class="mt-2 text-sm text-muted leading-snug"></p>
+
+            <!-- Short Bio -->
+            <p id="profile-bio" class="mt-4 text-[15px] leading-relaxed text-muted max-w-[65ch]"></p>
+
+            <!-- Fallback Notice -->
+            <p id="fallback-notice" class="hidden mt-4 text-xs text-subtle">
+              ID profil tidak ditemukan, menampilkan profil utama.
+            </p>
+          </div>
+
+          <!-- Hairline Divider -->
+          <hr class="my-6 border-slate-100" />
+
+          <!-- Primary CTA & Quick Actions -->
+          <div class="space-y-3">
+            <button
+              id="save-contact-btn"
+              type="button"
+              class="w-full min-h-[48px] px-5 py-3 rounded-xl bg-ink text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-slate-800 active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <line x1="19" y1="8" x2="19" y2="14" />
+                <line x1="22" y1="11" x2="16" y2="11" />
+              </svg>
+              <span id="save-contact-label">Simpan Kontak</span>
+            </button>
+
+            <a
+              id="whatsapp-primary-btn"
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full min-h-[48px] px-5 py-3 rounded-xl bg-accent text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-accent-hover active:scale-[0.98] transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+              </svg>
+              <span>Hubungi via WhatsApp</span>
+            </a>
+          </div>
+        </aside>
+
+        <!-- Right Column: Direct Contact, Social Links, Emergency Contact & Address -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Direct Contact Details -->
+          <section class="bg-surface rounded-2xl border border-slate-200/80 overflow-hidden" aria-labelledby="contact-heading">
+            <div class="px-5 sm:px-6 pt-5 pb-3">
+              <h2 id="contact-heading" class="font-display text-sm font-semibold text-ink">Kontak Langsung</h2>
+            </div>
+
+            <div class="divide-y divide-slate-100">
+              <!-- WhatsApp Row -->
+              <div class="px-5 sm:px-6 py-3.5 min-h-[60px] flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-xs text-subtle">WhatsApp</p>
+                  <a
+                    id="whatsapp-link-text"
+                    href="#"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-mono tabular-nums text-sm font-medium text-ink hover:text-accent transition-colors truncate block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                  ></a>
+                </div>
+                <button
+                  id="copy-wa-btn"
+                  type="button"
+                  class="min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-ink hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Salin
+                </button>
+              </div>
+
+              <!-- Email Row -->
+              <div id="email-row" class="hidden px-5 sm:px-6 py-3.5 min-h-[60px] flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-xs text-subtle">Email</p>
+                  <a
+                    id="email-link"
+                    href="#"
+                    class="text-sm font-medium text-ink hover:text-accent transition-colors truncate block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded"
+                  ></a>
+                </div>
+                <button
+                  id="copy-email-btn"
+                  type="button"
+                  class="min-h-[40px] min-w-[44px] px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-ink hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  Salin
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Social Media Links -->
+          <section class="bg-surface rounded-2xl border border-slate-200/80 overflow-hidden" aria-labelledby="socials-heading">
+            <div class="px-5 sm:px-6 pt-5 pb-3">
+              <h2 id="socials-heading" class="font-display text-sm font-semibold text-ink">Media Sosial &amp; Tautan</h2>
+            </div>
+            <div id="socials-list" class="divide-y divide-slate-100"></div>
+          </section>
+
+          <!-- Emergency Contact -->
+          <section
+            id="emergency-section"
+            class="bg-surface rounded-2xl border border-slate-200/80 p-5 sm:p-6"
+            aria-labelledby="emergency-heading"
+          >
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex items-start gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <h2 id="emergency-heading" class="font-display text-sm font-semibold text-ink">Kontak Darurat</h2>
+                  <p id="emergency-name" class="mt-1 text-sm font-medium text-ink"></p>
+                  <p id="emergency-phone-display" class="mt-0.5 font-mono tabular-nums text-xs text-muted"></p>
+                </div>
+              </div>
+
+              <a
+                id="emergency-call-btn"
+                href="#"
+                class="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-ink hover:bg-slate-50 active:scale-[0.98] transition-all inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span>Hubungi</span>
+              </a>
+            </div>
+          </section>
+
+          <!-- Address & Short Note -->
+          <section
+            id="address-section"
+            class="bg-surface rounded-2xl border border-slate-200/80 p-5 sm:p-6"
+            aria-labelledby="address-heading"
+          >
+            <div class="flex items-start gap-3.5">
+              <div class="w-10 h-10 rounded-xl bg-slate-100 text-muted flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h2 id="address-heading" class="font-display text-sm font-semibold text-ink">Alamat &amp; Catatan</h2>
+                <p id="address-note" class="mt-1.5 text-sm leading-relaxed text-muted"></p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Mobile Sticky Bottom Thumb-Zone Bar -->
+    <div
+      id="mobile-sticky-bar"
+      class="hidden lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-4 pt-2.5 pb-safe"
+    >
+      <div class="max-w-md mx-auto grid grid-cols-2 gap-2.5">
+        <a
+          id="mobile-wa-btn"
+          href="#"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 bg-white text-ink text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-slate-50 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <svg class="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+        <button
+          id="mobile-save-btn"
+          type="button"
+          class="min-h-[44px] px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold inline-flex items-center justify-center gap-2 hover:bg-slate-800 active:scale-[0.98] transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <line x1="19" y1="8" x2="19" y2="14" />
+            <line x1="22" y1="11" x2="16" y2="11" />
+          </svg>
+          <span>Simpan Kontak</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subtle Feedback Toast -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="pointer-events-none fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 opacity-0 translate-y-2 transition-all duration-200 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg whitespace-nowrap"
+    ></div>
+
+    <script>
+      (function () {
+        let activeProfile = null;
+        let toastTimer = null;
+
+        const SOCIAL_ICONS = {
+          instagram:
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>',
+          tiktok:
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>',
+          linkedin:
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>',
+          portfolio:
+            '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+        };
+
+        const EXTERNAL_ARROW =
+          '<svg class="w-4 h-4 text-subtle group-hover:text-ink group-hover:translate-x-0.5 transition-all shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>';
+
+        function showToast(message) {
+          const toast = document.getElementById('toast');
+          toast.textContent = message;
+          toast.classList.remove('opacity-0', 'translate-y-2');
+          toast.classList.add('opacity-100', 'translate-y-0');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.remove('opacity-100', 'translate-y-0');
+            toast.classList.add('opacity-0', 'translate-y-2');
+          }, 2400);
+        }
+
+        function getInitials(name) {
+          return String(name || '')
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(function (part) {
+              return part.replace(/[^a-zA-Z0-9]/g, '').charAt(0).toUpperCase();
+            })
+            .join('');
+        }
+
+        function buildWhatsAppUrl(wa) {
+          if (!wa || !wa.number) return '#';
+          const digits = String(wa.number).replace(/[^\d]/g, '');
+          const text = wa.message ? '?text=' + encodeURIComponent(wa.message) : '';
+          return 'https://wa.me/' + digits + text;
+        }
+
+        function safeUrl(url) {
+          if (!url) return '#';
+          try {
+            const parsed = new URL(url, window.location.origin);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              return parsed.href;
+            }
+          } catch (e) {
+            return '#';
+          }
+          return '#';
+        }
+
+        function escapeVCard(value) {
+          return String(value || '')
+            .replace(/\\/g, '\\\\')
+            .replace(/\n/g, '\\n')
+            .replace(/;/g, '\\;')
+            .replace(/,/g, '\\,');
+        }
+
+        function generateAndDownloadVCard(profile) {
+          if (!profile) return;
+
+          const nameParts = String(profile.fullName || '').trim().split(/\s+/);
+          const firstName = nameParts[0] || '';
+          const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
+          const waDigits = profile.whatsapp && profile.whatsapp.number
+            ? '+' + String(profile.whatsapp.number).replace(/[^\d]/g, '')
+            : '';
+
+          const noteParts = [];
+          if (profile.bio) noteParts.push(profile.bio);
+          if (profile.emergencyContact && profile.emergencyContact.name) {
+            noteParts.push(
+              'Kontak Darurat: ' +
+                profile.emergencyContact.name +
+                (profile.emergencyContact.phoneDisplay ? ' (' + profile.emergencyContact.phoneDisplay + ')' : '')
+            );
+          }
+          if (profile.addressNote) noteParts.push('Catatan: ' + profile.addressNote);
+
+          const lines = [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            'FN:' + escapeVCard(profile.fullName),
+            'N:' + escapeVCard(lastName) + ';' + escapeVCard(firstName) + ';;;',
+          ];
+
+          if (profile.role) {
+            lines.push('TITLE:' + escapeVCard(profile.role));
+          }
+          if (waDigits) {
+            lines.push('TEL;TYPE=CELL,VOICE:' + waDigits);
+          }
+          if (profile.email) {
+            lines.push('EMAIL;TYPE=INTERNET,WORK:' + escapeVCard(profile.email));
+          }
+          if (profile.addressNote) {
+            lines.push('ADR;TYPE=HOME:;;' + escapeVCard(profile.addressNote) + ';;;;');
+          }
+          if (profile.socials && profile.socials.portfolio && profile.socials.portfolio.url) {
+            lines.push('URL:' + profile.socials.portfolio.url);
+          }
+          if (profile.socials) {
+            ['instagram', 'tiktok', 'linkedin'].forEach(function (key) {
+              const item = profile.socials[key];
+              if (item && item.url) {
+                lines.push('X-SOCIALPROFILE;TYPE=' + key + ':' + item.url);
+              }
+            });
+          }
+          if (noteParts.length > 0) {
+            lines.push('NOTE:' + escapeVCard(noteParts.join('\n')));
+          }
+
+          lines.push('REV:' + new Date().toISOString());
+          lines.push('END:VCARD');
+
+          const vcardText = lines.join('\r\n');
+          const blob = new Blob([vcardText], { type: 'text/vcard;charset=utf-8' });
+          const blobUrl = URL.createObjectURL(blob);
+
+          const slug = String(profile.fullName || 'kontak')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+
+          const anchor = document.createElement('a');
+          anchor.href = blobUrl;
+          anchor.download = (slug || 'kontak') + '.vcf';
+          document.body.appendChild(anchor);
+          anchor.click();
+          document.body.removeChild(anchor);
+          setTimeout(function () {
+            URL.revokeObjectURL(blobUrl);
+          }, 1000);
+
+          const saveLabel = document.getElementById('save-contact-label');
+          if (saveLabel) {
+            saveLabel.textContent = 'Kontak Diunduh';
+            setTimeout(function () {
+              saveLabel.textContent = 'Simpan Kontak';
+            }, 2200);
+          }
+          showToast('File ' + (slug || 'kontak') + '.vcf berhasil diunduh');
+        }
+
+        async function copyText(text, label) {
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast(label + ' disalin ke papan klip');
+          } catch (e) {
+            showToast('Salin manual: ' + text);
+          }
+        }
+
+        function renderProfile(profile, wasFallback) {
+          activeProfile = profile;
+
+          document.title = profile.fullName + ' — Kartu Nama Digital';
+
+          const photoEl = document.getElementById('profile-photo');
+          const fallbackEl = document.getElementById('profile-photo-fallback');
+          fallbackEl.textContent = getInitials(profile.fullName);
+
+          if (profile.photo) {
+            photoEl.src = profile.photo;
+            photoEl.alt = 'Foto profil ' + profile.fullName;
+            photoEl.classList.remove('hidden');
+            fallbackEl.classList.add('hidden');
+            fallbackEl.classList.remove('flex');
+            photoEl.onerror = function () {
+              photoEl.classList.add('hidden');
+              fallbackEl.classList.remove('hidden');
+              fallbackEl.classList.add('flex');
+            };
+          } else {
+            photoEl.classList.add('hidden');
+            fallbackEl.classList.remove('hidden');
+            fallbackEl.classList.add('flex');
+          }
+
+          document.getElementById('profile-name').textContent = profile.fullName || '';
+
+          const metaParts = [profile.role, profile.location].filter(Boolean);
+          document.getElementById('profile-meta').textContent = metaParts.join(' · ');
+          document.getElementById('profile-bio').textContent = profile.bio || '';
+
+          const fallbackNotice = document.getElementById('fallback-notice');
+          if (wasFallback) {
+            fallbackNotice.classList.remove('hidden');
+          } else {
+            fallbackNotice.classList.add('hidden');
+          }
+
+          // WhatsApp links
+          const waUrl = buildWhatsAppUrl(profile.whatsapp);
+          const waPrimaryBtn = document.getElementById('whatsapp-primary-btn');
+          const mobileWaBtn = document.getElementById('mobile-wa-btn');
+          const waLinkText = document.getElementById('whatsapp-link-text');
+
+          waPrimaryBtn.href = waUrl;
+          mobileWaBtn.href = waUrl;
+          waLinkText.href = waUrl;
+          waLinkText.textContent = (profile.whatsapp && (profile.whatsapp.display || profile.whatsapp.number)) || '-';
+
+          document.getElementById('copy-wa-btn').onclick = function () {
+            const num = (profile.whatsapp && (profile.whatsapp.display || profile.whatsapp.number)) || '';
+            copyText(num, 'Nomor WhatsApp');
+          };
+
+          // Email row
+          const emailRow = document.getElementById('email-row');
+          if (profile.email) {
+            emailRow.classList.remove('hidden');
+            const emailLink = document.getElementById('email-link');
+            emailLink.href = 'mailto:' + profile.email;
+            emailLink.textContent = profile.email;
+            document.getElementById('copy-email-btn').onclick = function () {
+              copyText(profile.email, 'Alamat email');
+            };
+          } else {
+            emailRow.classList.add('hidden');
+          }
+
+          // Social links list
+          const socialsList = document.getElementById('socials-list');
+          socialsList.innerHTML = '';
+          const orderedKeys = ['instagram', 'tiktok', 'linkedin', 'portfolio'];
+          const socialsObj = profile.socials || {};
+
+          orderedKeys.forEach(function (key) {
+            const item = socialsObj[key];
+            if (!item || !item.url) return;
+
+            const link = document.createElement('a');
+            link.href = safeUrl(item.url);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.className =
+              'group px-5 sm:px-6 py-3.5 min-h-[60px] flex items-center justify-between gap-4 hover:bg-slate-50/90 active:bg-slate-100/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+
+            const leftWrap = document.createElement('div');
+            leftWrap.className = 'flex items-center gap-3.5 min-w-0';
+
+            const iconBox = document.createElement('div');
+            iconBox.className = 'w-10 h-10 rounded-xl bg-slate-100 text-ink flex items-center justify-center shrink-0 group-hover:bg-white group-hover:ring-1 group-hover:ring-slate-200 transition-all';
+            iconBox.innerHTML = SOCIAL_ICONS[key] || SOCIAL_ICONS.portfolio;
+
+            const textWrap = document.createElement('div');
+            textWrap.className = 'min-w-0';
+
+            const labelEl = document.createElement('p');
+            labelEl.className = 'text-sm font-semibold text-ink leading-tight';
+            labelEl.textContent = item.label || key;
+
+            const handleEl = document.createElement('p');
+            handleEl.className = 'text-xs text-subtle truncate mt-0.5';
+            handleEl.textContent = item.handle || item.url;
+
+            textWrap.appendChild(labelEl);
+            textWrap.appendChild(handleEl);
+            leftWrap.appendChild(iconBox);
+            leftWrap.appendChild(textWrap);
+
+            const arrowWrap = document.createElement('span');
+            arrowWrap.innerHTML = EXTERNAL_ARROW;
+
+            link.appendChild(leftWrap);
+            link.appendChild(arrowWrap);
+            socialsList.appendChild(link);
+          });
+
+          // Emergency Contact
+          const emergencySection = document.getElementById('emergency-section');
+          if (profile.emergencyContact && profile.emergencyContact.name) {
+            emergencySection.classList.remove('hidden');
+            const ec = profile.emergencyContact;
+            document.getElementById('emergency-name').textContent =
+              ec.name + (ec.relation ? ' · ' + ec.relation : '');
+            document.getElementById('emergency-phone-display').textContent = ec.phoneDisplay || ec.phone || '';
+            const callBtn = document.getElementById('emergency-call-btn');
+            const cleanTel = String(ec.phone || ec.phoneDisplay || '').replace(/[^\d+]/g, '');
+            callBtn.href = cleanTel ? 'tel:' + cleanTel : '#';
+          } else {
+            emergencySection.classList.add('hidden');
+          }
+
+          // Address & Note
+          const addressSection = document.getElementById('address-section');
+          if (profile.addressNote) {
+            addressSection.classList.remove('hidden');
+            document.getElementById('address-note').textContent = profile.addressNote;
+          } else {
+            addressSection.classList.add('hidden');
+          }
+
+          // Show UI
+          document.getElementById('loading-state').classList.add('hidden');
+          document.getElementById('error-state').classList.add('hidden');
+          document.getElementById('profile-content').classList.remove('hidden');
+          document.getElementById('mobile-sticky-bar').classList.remove('hidden');
+        }
+
+        async function loadProfile() {
+          const loadingEl = document.getElementById('loading-state');
+          const errorEl = document.getElementById('error-state');
+          const contentEl = document.getElementById('profile-content');
+
+          loadingEl.classList.remove('hidden');
+          errorEl.classList.add('hidden');
+          contentEl.classList.add('hidden');
+
+          try {
+            const response = await fetch('data.json', { cache: 'no-store' });
+            if (!response.ok) {
+              throw new Error('HTTP ' + response.status);
+            }
+            const data = await response.json();
+
+            const params = new URLSearchParams(window.location.search);
+            const rawId = params.get('id');
+            const requestedId = rawId ? rawId.trim().toLowerCase() : '';
+            const defaultProfile = data.demo || data.fandi || Object.values(data)[0];
+
+            let selectedProfile = null;
+            let wasFallback = false;
+
+            if (requestedId && data[requestedId]) {
+              selectedProfile = data[requestedId];
+            } else {
+              selectedProfile = defaultProfile;
+              wasFallback = Boolean(requestedId && !data[requestedId]);
+            }
+
+            if (!selectedProfile) {
+              throw new Error('Data profil tidak ditemukan di data.json');
+            }
+
+            renderProfile(selectedProfile, wasFallback);
+          } catch (err) {
+            loadingEl.classList.add('hidden');
+            errorEl.classList.remove('hidden');
+            document.getElementById('error-message').textContent =
+              'Tidak dapat membaca data profil dari data.json (' + (err && err.message ? err.message : 'kesalahan jaringan') + ').';
+          }
+        }
+
+        document.getElementById('save-contact-btn').addEventListener('click', function () {
+          generateAndDownloadVCard(activeProfile);
+        });
+
+        document.getElementById('mobile-save-btn').addEventListener('click', function () {
+          generateAndDownloadVCard(activeProfile);
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', loadProfile);
+
+        document.getElementById('share-profile-btn').addEventListener('click', async function () {
+          const url = window.location.href;
+          const title = activeProfile ? activeProfile.fullName : document.title;
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: title,
+                text: 'Kartu nama digital ' + title,
+                url: url,
+              });
+              return;
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
+          }
+          copyText(url, 'Tautan profil');
+        });
+
+        loadProfile();
+      })();
+    </script>
+  </body>
+</html>

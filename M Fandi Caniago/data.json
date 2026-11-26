@@ -1,0 +1,45 @@
+{
+  "fandi": {
+    "id": "Fandi",
+    "fullName": "M. Fandi Caniago",
+    "role": "Creative Technologist",
+    "location": "Jambi, Indonesia",
+    "photo": "foto/fandi.png",
+    "bio": "Merancang pengalaman web yang cepat, bersih, dan mudah digunakan. Terbuka untuk kolaborasi desain produk, sistem antarmuka, dan pengembangan web modern.",
+    "whatsapp": {
+      "display": "+62 819-3086-7954",
+      "number": "6281930867954",
+      "message": "Halo M. Fandi Caniago, saya terhubung melalui kartu nama NFC Anda."
+    },
+    "email": "fandicaniago06@gmail.com",
+    "emergencyContact": {
+      "name": "Fanny Febrianti",
+      "relation": "Kakak",
+      "phoneDisplay": "+62 812-7355-0984",
+      "phone": "+6281273550984"
+    },
+    "addressNote": "Jl. Raya Kasang Pudak Desa Kasang Kumpeh. Tersedia untuk pertemuan langsung dengan janji temu terlebih dahulu.",
+    "socials": {
+      "instagram": {
+        "label": "Instagram",
+        "handle": "@fandi_caniago",
+        "url": "https://instagram.com/fandi_caniago"
+      },
+      "tiktok": {
+        "label": "TikTok",
+        "handle": "",
+        "url": ""
+      },
+      "linkedin": {
+        "label": "LinkedIn",
+        "handle": "",
+        "url": ""
+      },
+      "portfolio": {
+        "label": "Portofolio",
+        "handle": "",
+        "url": ""
+      }
+    }
+  }
+}
